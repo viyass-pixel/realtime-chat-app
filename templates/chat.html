@@ -19,17 +19,19 @@
   input { flex:1; padding:10px 12px; border:1px solid var(--line); border-radius:6px; font:inherit; }
   button { padding:10px 16px; border:0; border-radius:6px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
   input:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-  #join { margin:auto; width:min(320px,90%); }
+  header { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line); }
+  header form { padding:0; border:0; }
+  header button { background:transparent; color:var(--accent); border:1px solid var(--line); padding:6px 12px; }
 </style>
 </head>
 <body>
 <div class="box">
-  <form id="join">
-    <input id="name" placeholder="Pick a username" maxlength="20" autocomplete="off" required>
-    <button>Join chat</button>
-  </form>
-  <div id="log" hidden></div>
-  <form id="send" hidden>
+  <header>
+    <span>Signed in as <strong>{{ username }}</strong></span>
+    <form method="post" action="{{ url_for('auth.logout') }}"><button>Log out</button></form>
+  </header>
+  <div id="log"></div>
+  <form id="send">
     <input id="text" placeholder="Type a message" maxlength="500" autocomplete="off">
     <button>Send</button>
   </form>
@@ -54,13 +56,6 @@
 
   socket.on("message", m => add("msg", [["time", `[${m.time}] `], ["who", `${m.user}: `], ["", m.text]]));
   socket.on("system", m => add("sys", [["", `[${m.time}] ${m.text}`]]));
-
-  $("join").addEventListener("submit", e => {
-    e.preventDefault();
-    socket.emit("join", { username: $("name").value });
-    $("join").hidden = true; $("log").hidden = false; $("send").hidden = false;
-    $("text").focus();
-  });
 
   $("send").addEventListener("submit", e => {
     e.preventDefault();

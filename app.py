@@ -1,13 +1,23 @@
 import os
 from datetime import datetime
 
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, session
 from flask_socketio import SocketIO
+
+from auth import auth, login_required
+from models import db
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "dev-only-change-me")
-socketio = SocketIO(app)
+app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///chat.db"
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
+db.init_app(app)
+app.register_blueprint(auth)
+with app.app_context():
+    db.create_all()
+
+socketio = SocketIO(app)
 users = {}  # socket id -> username
 
 
@@ -16,15 +26,16 @@ def stamp():
 
 
 @app.route("/")
+@login_required
 def index():
-    return render_template("chat.html")
+    return render_template("chat.html", username=session["username"])
 
 
-@socketio.on("join")
-def on_join(data):
-    name = (data.get("username") or "").strip()[:20]
+@socketio.on("connect")
+def on_connect():
+    name = session.get("username")
     if not name:
-        return
+        return False  # reject sockets from logged-out users
     users[request.sid] = name
     socketio.emit("system", {"text": f"{name} joined", "time": stamp()})
 
